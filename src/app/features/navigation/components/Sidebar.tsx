@@ -10,19 +10,11 @@ import {
   Typography,
   Box,
 } from "@mui/material";
-import {
-  Translate,
-  MenuBook,
-  FitnessCenter,
-  Dashboard,
-} from "@mui/icons-material";
+import { MenuBook } from "@mui/icons-material";
 import { useRouter, usePathname } from "next/navigation";
 const DRAWER_WIDTH = 260;
 const NAV_ITEMS = [
-  { text: "Dashboard", icon: <Dashboard />, path: "/" },
-  { text: "Vocabulary Builder", icon: <Translate />, path: "/vocabulary" },
   { text: "Grammar Capsules", icon: <MenuBook />, path: "/grammar" },
-  { text: "Quick Challenges", icon: <FitnessCenter />, path: "/challenges" },
 ];
 export default function Sidebar() {
   const router = useRouter();
@@ -31,6 +23,7 @@ export default function Sidebar() {
     <Drawer
       variant="permanent"
       sx={{
+        display: { xs: "none", md: "block" },
         width: DRAWER_WIDTH,
         flexShrink: 0,
         "& .MuiDrawer-paper": {
