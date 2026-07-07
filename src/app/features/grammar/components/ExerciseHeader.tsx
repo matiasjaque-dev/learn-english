@@ -1,29 +1,34 @@
 "use client";
 
 import { Box, Chip, LinearProgress, Typography } from "@mui/material";
-import type { ItemKind } from "@/app/features/grammar/types/grammar";
+import { getExerciseModeLabel } from "@/app/features/grammar/constants/exerciseModes";
+import { getSentenceTypeLabel } from "@/app/features/grammar/constants/sentenceTypes";
+import type { RoundExercise } from "@/app/features/grammar/types/grammar";
 
 type ExerciseHeaderProps = {
   exerciseLabel: string;
   currentIndex: number;
   totalItems: number;
-  term: string;
-  kind: ItemKind;
+  exercise: RoundExercise;
   tenseLabel: string;
-  sentenceTypeLabel: string;
 };
 
 export const ExerciseHeader = ({
   exerciseLabel,
   currentIndex,
   totalItems,
-  term,
-  kind,
+  exercise,
   tenseLabel,
-  sentenceTypeLabel,
 }: ExerciseHeaderProps) => {
   const progressValue =
     totalItems > 0 ? ((currentIndex + 1) / totalItems) * 100 : 0;
+
+  const { item, mode, sentenceType } = exercise;
+
+  const modeDetail =
+    mode === "free"
+      ? getSentenceTypeLabel(sentenceType)
+      : getExerciseModeLabel(mode);
 
   return (
     <Box>
@@ -49,13 +54,17 @@ export const ExerciseHeader = ({
           variant="h5"
           sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", md: "1.5rem" } }}
         >
-          {term}
+          {item.term}
         </Typography>
-        <Chip label={kind === "word" ? "Palabra" : "Verbo"} size="small" />
+        <Chip
+          label={item.kind === "word" ? "Palabra" : "Verbo"}
+          size="small"
+        />
+        <Chip label={modeDetail} size="small" variant="outlined" />
       </Box>
 
       <Typography sx={{ color: "text.secondary", mb: 3 }}>
-        {tenseLabel} · {sentenceTypeLabel}
+        {tenseLabel}
       </Typography>
     </Box>
   );

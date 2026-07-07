@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { mockGrammarVerbs } from "@/app/features/grammar/data/mockGrammarVerbs";
-import { mockGrammarWords } from "@/app/features/grammar/data/mockGrammarWords";
+import { buildRoundExercises } from "@/app/features/grammar/lib/pickRoundExercises";
 import { validateMeaning } from "@/app/features/grammar/lib/validateMeaning";
-import { validateSentence } from "@/app/features/grammar/lib/validateSentence";
+import {
+  getExampleForExercise,
+  validateExerciseResponse,
+} from "@/app/features/grammar/lib/validateExerciseResponse";
 import type {
   ExerciseStep,
-  GrammarItem,
   GrammarSessionConfig,
-  SentenceType,
+  ItemKind,
+  RoundExercise,
   SessionPhase,
+  TopicCategory,
   TenseId,
 } from "@/app/features/grammar/types/grammar";
 
@@ -16,43 +19,40 @@ const MAX_ATTEMPTS = 2;
 
 type PendingConfig = {
   tense: TenseId | null;
-  sentenceType: SentenceType | null;
+  itemKind: ItemKind | null;
+  topic: TopicCategory | null;
 };
 
 type ItemAttempts = {
   meaning: number;
-  sentence: number;
+  response: number;
 };
 
 type RevealedState = {
   meaning: boolean;
-  sentence: boolean;
-};
-
-const getItemsForPhase = (phase: SessionPhase): GrammarItem[] => {
-  if (phase === "words") return mockGrammarWords;
-  if (phase === "verbs") return mockGrammarVerbs;
-  return [];
+  response: boolean;
 };
 
 const initialPendingConfig = (): PendingConfig => ({
   tense: null,
-  sentenceType: null,
+  itemKind: null,
+  topic: null,
 });
 
 const initialAttempts = (): ItemAttempts => ({
   meaning: 0,
-  sentence: 0,
+  response: 0,
 });
 
 const initialRevealed = (): RevealedState => ({
   meaning: false,
-  sentence: false,
+  response: false,
 });
 
 export const useGrammarSession = () => {
   const [phase, setPhase] = useState<SessionPhase>("setup");
   const [config, setConfig] = useState<GrammarSessionConfig | null>(null);
+  const [roundExercises, setRoundExercises] = useState<RoundExercise[]>([]);
   const [pendingConfig, setPendingConfig] =
     useState<PendingConfig>(initialPendingConfig);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -61,10 +61,9 @@ export const useGrammarSession = () => {
   const [revealed, setRevealed] = useState<RevealedState>(initialRevealed);
   const [feedback, setFeedback] = useState("");
 
-  const items =
-    phase === "words" || phase === "verbs" ? getItemsForPhase(phase) : [];
-  const currentItem = items[currentIndex] ?? null;
-  const totalItems = items.length;
+  const currentExercise = roundExercises[currentIndex] ?? null;
+  const currentItem = currentExercise?.item ?? null;
+  const totalItems = roundExercises.length;
 
   const resetItemState = () => {
     setStep("meaning");
@@ -74,7 +73,7 @@ export const useGrammarSession = () => {
   };
 
   const advanceToNextItem = () => {
-    const isLastItem = currentIndex >= items.length - 1;
+    const isLastItem = currentIndex >= roundExercises.length - 1;
 
     if (!isLastItem) {
       setCurrentIndex((index) => index + 1);
@@ -82,41 +81,50 @@ export const useGrammarSession = () => {
       return;
     }
 
-    if (phase === "words") {
-      setPhase("verbs");
-      setCurrentIndex(0);
-      resetItemState();
-      return;
-    }
-
-    if (phase === "verbs") {
-      setPhase("complete");
-    }
+    setPhase("complete");
   };
 
   const setPendingTense = (tense: TenseId) => {
     setPendingConfig((current) => ({ ...current, tense }));
   };
 
-  const setPendingSentenceType = (sentenceType: SentenceType) => {
-    setPendingConfig((current) => ({ ...current, sentenceType }));
+  const setPendingItemKind = (itemKind: ItemKind) => {
+    setPendingConfig((current) => ({ ...current, itemKind }));
+  };
+
+  const setPendingTopic = (topic: TopicCategory | null) => {
+    setPendingConfig((current) => ({ ...current, topic }));
   };
 
   const canStartSession =
-    pendingConfig.tense !== null && pendingConfig.sentenceType !== null;
+    pendingConfig.tense !== null && pendingConfig.itemKind !== null;
 
   const startSession = () => {
-    if (!canStartSession || !pendingConfig.tense || !pendingConfig.sentenceType) {
+    if (!canStartSession || !pendingConfig.tense || !pendingConfig.itemKind) {
       return;
     }
 
-    setConfig({
+    const sessionConfig: GrammarSessionConfig = {
       tense: pendingConfig.tense,
-      sentenceType: pendingConfig.sentenceType,
-    });
-    setPhase("words");
+      itemKind: pendingConfig.itemKind,
+      topic: pendingConfig.topic,
+    };
+
+    const exercises = buildRoundExercises(sessionConfig);
+
+    if (exercises.length === 0) {
+      setFeedback(
+        "No hay suficientes palabras en esa categoría. Prueba otra temática.",
+      );
+      return;
+    }
+
+    setConfig(sessionConfig);
+    setRoundExercises(exercises);
+    setPhase("practice");
     setCurrentIndex(0);
     resetItemState();
+    setFeedback("");
   };
 
   const submitMeaning = (input: string) => {
@@ -125,7 +133,7 @@ export const useGrammarSession = () => {
     const result = validateMeaning(input, currentItem.translation);
 
     if (result.isValid) {
-      setStep("sentence");
+      setStep("response");
       setFeedback("");
       return;
     }
@@ -142,15 +150,19 @@ export const useGrammarSession = () => {
     setFeedback("");
   };
 
-  const continueToSentence = () => {
-    setStep("sentence");
+  const continueToResponse = () => {
+    setStep("response");
     setFeedback("");
   };
 
-  const submitSentence = (input: string) => {
-    if (!currentItem || !config) return;
+  const submitResponse = (input: string) => {
+    if (!currentExercise || !config) return;
 
-    const result = validateSentence(input, currentItem, config);
+    const result = validateExerciseResponse(
+      input,
+      currentExercise,
+      config.tense,
+    );
 
     if (result.isValid) {
       advanceToNextItem();
@@ -159,23 +171,24 @@ export const useGrammarSession = () => {
 
     setAttempts((current) => ({
       ...current,
-      sentence: current.sentence + 1,
+      response: current.response + 1,
     }));
     setFeedback(result.message ?? "La oración no cumple los requisitos.");
   };
 
-  const revealSentence = () => {
-    setRevealed((current) => ({ ...current, sentence: true }));
+  const revealResponse = () => {
+    setRevealed((current) => ({ ...current, response: true }));
     setFeedback("");
   };
 
-  const continueAfterSentence = () => {
+  const continueAfterResponse = () => {
     advanceToNextItem();
   };
 
   const restartSession = () => {
     setPhase("setup");
     setConfig(null);
+    setRoundExercises([]);
     setPendingConfig(initialPendingConfig());
     setCurrentIndex(0);
     resetItemState();
@@ -186,14 +199,14 @@ export const useGrammarSession = () => {
     attempts.meaning >= MAX_ATTEMPTS &&
     !revealed.meaning;
 
-  const canRevealSentence =
-    step === "sentence" &&
-    attempts.sentence >= MAX_ATTEMPTS &&
-    !revealed.sentence;
+  const canRevealResponse =
+    step === "response" &&
+    attempts.response >= MAX_ATTEMPTS &&
+    !revealed.response;
 
   const exampleSentence =
-    currentItem && config
-      ? currentItem.examples[config.tense][config.sentenceType]
+    currentExercise && config
+      ? getExampleForExercise(currentExercise, config.tense)
       : "";
 
   return {
@@ -205,21 +218,23 @@ export const useGrammarSession = () => {
     attempts,
     revealed,
     feedback,
+    currentExercise,
     currentItem,
     totalItems,
     exampleSentence,
     canStartSession,
     canRevealMeaning,
-    canRevealSentence,
+    canRevealResponse,
     setPendingTense,
-    setPendingSentenceType,
+    setPendingItemKind,
+    setPendingTopic,
     startSession,
     submitMeaning,
     revealMeaning,
-    continueToSentence,
-    submitSentence,
-    revealSentence,
-    continueAfterSentence,
+    continueToResponse,
+    submitResponse,
+    revealResponse,
+    continueAfterResponse,
     restartSession,
   };
 };

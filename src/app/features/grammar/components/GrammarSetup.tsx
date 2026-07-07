@@ -8,24 +8,37 @@ import {
   Typography,
 } from "@mui/material";
 import { TENSE_OPTIONS } from "@/app/features/grammar/constants/tenses";
-import { SENTENCE_TYPE_OPTIONS } from "@/app/features/grammar/constants/sentenceTypes";
-import type { SentenceType, TenseId } from "@/app/features/grammar/types/grammar";
+import { TOPIC_OPTIONS } from "@/app/features/grammar/constants/topics";
+import type {
+  ItemKind,
+  TopicCategory,
+  TenseId,
+} from "@/app/features/grammar/types/grammar";
 
 type GrammarSetupProps = {
   tense: TenseId | null;
-  sentenceType: SentenceType | null;
+  itemKind: ItemKind | null;
+  topic: TopicCategory | null;
   canStart: boolean;
   onTenseChange: (tense: TenseId) => void;
-  onSentenceTypeChange: (sentenceType: SentenceType) => void;
+  onItemKindChange: (kind: ItemKind) => void;
+  onTopicChange: (topic: TopicCategory | null) => void;
   onStart: () => void;
 };
 
+const ITEM_KIND_OPTIONS: { id: ItemKind; label: string }[] = [
+  { id: "word", label: "Palabras" },
+  { id: "verb", label: "Verbos" },
+];
+
 export const GrammarSetup = ({
   tense,
-  sentenceType,
+  itemKind,
+  topic,
   canStart,
   onTenseChange,
-  onSentenceTypeChange,
+  onItemKindChange,
+  onTopicChange,
   onStart,
 }: GrammarSetupProps) => (
   <Box sx={{ maxWidth: 520 }}>
@@ -49,16 +62,16 @@ export const GrammarSetup = ({
       ))}
     </ToggleButtonGroup>
 
-    <Typography sx={{ fontWeight: 600, mb: 1 }}>Tipo de oración</Typography>
+    <Typography sx={{ fontWeight: 600, mb: 1 }}>Categoría</Typography>
     <ToggleButtonGroup
       exclusive
-      value={sentenceType}
-      onChange={(_, value: SentenceType | null) => {
-        if (value) onSentenceTypeChange(value);
+      value={itemKind}
+      onChange={(_, value: ItemKind | null) => {
+        if (value) onItemKindChange(value);
       }}
       sx={{ mb: 3, flexWrap: "wrap" }}
     >
-      {SENTENCE_TYPE_OPTIONS.map((option) => (
+      {ITEM_KIND_OPTIONS.map((option) => (
         <ToggleButton
           key={option.id}
           value={option.id}
@@ -69,13 +82,47 @@ export const GrammarSetup = ({
       ))}
     </ToggleButtonGroup>
 
+    <Typography sx={{ fontWeight: 600, mb: 1 }}>
+      Temática{" "}
+      <Typography component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
+        (opcional)
+      </Typography>
+    </Typography>
+    <ToggleButtonGroup
+      exclusive
+      value={topic ?? "all"}
+      onChange={(_, value: TopicCategory | "all" | null) => {
+        if (!value) return;
+        onTopicChange(value === "all" ? null : value);
+      }}
+      sx={{ mb: 3, flexWrap: "wrap" }}
+    >
+      <ToggleButton value="all" sx={{ flex: { xs: "1 1 45%", sm: "0 1 auto" } }}>
+        Todas
+      </ToggleButton>
+      {TOPIC_OPTIONS.map((option) => (
+        <ToggleButton
+          key={option.id}
+          value={option.id}
+          sx={{ flex: { xs: "1 1 45%", sm: "0 1 auto" } }}
+        >
+          {option.label}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+
+    <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
+      El tipo de oración y el modo de ejercicio se eligen al azar en cada
+      ronda.
+    </Typography>
+
     <Button
       variant="contained"
       disabled={!canStart}
       onClick={onStart}
       sx={{ width: { xs: "100%", md: "auto" } }}
     >
-      Iniciar sesión
+      Comenzar práctica
     </Button>
   </Box>
 );

@@ -1,9 +1,15 @@
 import { normalizeSentence } from "@/app/features/grammar/lib/normalizeText";
 import type {
   GrammarItem,
-  GrammarSessionConfig,
+  SentenceType,
+  TenseId,
   ValidationResult,
 } from "@/app/features/grammar/types/grammar";
+
+type SentenceValidationConfig = {
+  tense: TenseId;
+  sentenceType: SentenceType;
+};
 
 const QUESTION_START_PATTERN =
   /^(do|does|did|am|is|are|was|were|can|could|will|would|have|has|had)\b/i;
@@ -73,7 +79,7 @@ const isNegative = (sentence: string): boolean =>
 
 const validateSentenceType = (
   sentence: string,
-  sentenceType: GrammarSessionConfig["sentenceType"],
+  sentenceType: SentenceType,
 ): ValidationResult => {
   const question = isQuestion(sentence);
   const negative = isNegative(sentence);
@@ -128,7 +134,7 @@ const validateSentenceType = (
 
 const validateTense = (
   sentence: string,
-  tense: GrammarSessionConfig["tense"],
+  tense: TenseId,
 ): ValidationResult => {
   if (FUTURE_PATTERN.test(sentence)) {
     return {
@@ -182,7 +188,7 @@ const validateTense = (
 export const validateSentence = (
   input: string,
   item: GrammarItem,
-  config: GrammarSessionConfig,
+  config: SentenceValidationConfig,
 ): ValidationResult => {
   const sentence = normalizeSentence(input);
 

@@ -2,11 +2,10 @@
 
 import { Box, Typography } from "@mui/material";
 import { ExerciseHeader } from "@/app/features/grammar/components/ExerciseHeader";
+import { ExerciseResponseStep } from "@/app/features/grammar/components/ExerciseResponseStep";
 import { GrammarSetup } from "@/app/features/grammar/components/GrammarSetup";
 import { MeaningStep } from "@/app/features/grammar/components/MeaningStep";
-import { SentenceStep } from "@/app/features/grammar/components/SentenceStep";
 import { SessionComplete } from "@/app/features/grammar/components/SessionComplete";
-import { getSentenceTypeLabel } from "@/app/features/grammar/constants/sentenceTypes";
 import { getTenseLabel } from "@/app/features/grammar/constants/tenses";
 import { useGrammarSession } from "@/app/features/grammar/hooks/useGrammarSession";
 
@@ -14,11 +13,11 @@ export const GrammarView = () => {
   const session = useGrammarSession();
 
   const exerciseLabel =
-    session.phase === "words"
-      ? "Ejercicio 1 — Palabras"
-      : "Ejercicio 2 — Verbos";
+    session.config?.itemKind === "verb"
+      ? "Práctica — Verbos"
+      : "Práctica — Palabras";
 
-  const itemKey = `${session.phase}-${session.currentIndex}`;
+  const itemKey = `practice-${session.currentIndex}`;
 
   return (
     <Box>
@@ -29,22 +28,31 @@ export const GrammarView = () => {
         Grammar Capsules
       </Typography>
       <Typography sx={{ color: "text.secondary", mb: 4 }}>
-        Practica significados y oraciones con tiempos verbales en contexto
-        técnico.
+        Practica significados y oraciones con tiempos verbales en contexto.
       </Typography>
 
       {session.phase === "setup" && (
-        <GrammarSetup
-          tense={session.pendingConfig.tense}
-          sentenceType={session.pendingConfig.sentenceType}
-          canStart={session.canStartSession}
-          onTenseChange={session.setPendingTense}
-          onSentenceTypeChange={session.setPendingSentenceType}
-          onStart={session.startSession}
-        />
+        <>
+          <GrammarSetup
+            tense={session.pendingConfig.tense}
+            itemKind={session.pendingConfig.itemKind}
+            topic={session.pendingConfig.topic}
+            canStart={session.canStartSession}
+            onTenseChange={session.setPendingTense}
+            onItemKindChange={session.setPendingItemKind}
+            onTopicChange={session.setPendingTopic}
+            onStart={session.startSession}
+          />
+          {session.feedback && (
+            <Typography sx={{ color: "error.main", mt: 2 }}>
+              {session.feedback}
+            </Typography>
+          )}
+        </>
       )}
 
-      {(session.phase === "words" || session.phase === "verbs") &&
+      {session.phase === "practice" &&
+        session.currentExercise &&
         session.currentItem &&
         session.config && (
           <Box sx={{ maxWidth: 640 }}>
@@ -52,12 +60,8 @@ export const GrammarView = () => {
               exerciseLabel={exerciseLabel}
               currentIndex={session.currentIndex}
               totalItems={session.totalItems}
-              term={session.currentItem.term}
-              kind={session.currentItem.kind}
+              exercise={session.currentExercise}
               tenseLabel={getTenseLabel(session.config.tense)}
-              sentenceTypeLabel={getSentenceTypeLabel(
-                session.config.sentenceType,
-              )}
             />
 
             {session.step === "meaning" && (
@@ -69,32 +73,34 @@ export const GrammarView = () => {
                 translation={session.currentItem.translation}
                 onSubmit={session.submitMeaning}
                 onReveal={session.revealMeaning}
-                onContinue={session.continueToSentence}
+                onContinue={session.continueToResponse}
               />
             )}
 
-            {session.step === "sentence" && (
-              <SentenceStep
-                key={`sentence-${itemKey}`}
-                feedback={session.feedback}
-                canReveal={session.canRevealSentence}
-                revealed={session.revealed.sentence}
-                exampleSentence={session.exampleSentence}
+            {session.step === "response" && (
+              <ExerciseResponseStep
+                key={`response-${itemKey}`}
+                exercise={session.currentExercise}
+                tense={session.config.tense}
                 tenseLabel={getTenseLabel(session.config.tense)}
-                sentenceTypeLabel={getSentenceTypeLabel(
-                  session.config.sentenceType,
-                )}
-                term={session.currentItem.term}
-                onSubmit={session.submitSentence}
-                onReveal={session.revealSentence}
-                onContinue={session.continueAfterSentence}
+                feedback={session.feedback}
+                canReveal={session.canRevealResponse}
+                revealed={session.revealed.response}
+                exampleSentence={session.exampleSentence}
+                onSubmit={session.submitResponse}
+                onReveal={session.revealResponse}
+                onContinue={session.continueAfterResponse}
               />
             )}
           </Box>
         )}
 
-      {session.phase === "complete" && (
-        <SessionComplete onRestart={session.restartSession} />
+      {session.phase === "complete" && session.config && (
+        <SessionComplete
+          exerciseCount={session.totalItems}
+          itemKind={session.config.itemKind}
+          onRestart={session.restartSession}
+        />
       )}
     </Box>
   );

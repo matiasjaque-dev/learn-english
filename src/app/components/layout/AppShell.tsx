@@ -1,6 +1,7 @@
 "use client";
 
 import { AppBar, Box, Toolbar, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { MobileGrammarRedirect } from "@/app/components/layout/MobileGrammarRedirect";
 import Sidebar from "@/app/features/navigation/components/Sidebar";
 
 type AppShellProps = {
@@ -19,6 +20,7 @@ export const AppShell = ({ children }: AppShellProps) => {
         bgcolor: "background.default",
       }}
     >
+      <MobileGrammarRedirect />
       {!isMobile && <Sidebar />}
 
       {isMobile && (
