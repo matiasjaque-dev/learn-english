@@ -84,6 +84,9 @@ export const GrammarView = () => {
                 tense={session.config.tense}
                 tenseLabel={getTenseLabel(session.config.tense)}
                 feedback={session.feedback}
+                feedbackSource={session.feedbackSource}
+                isEvaluating={session.isEvaluating}
+                aiEvalResult={session.aiEvalResult}
                 canReveal={session.canRevealResponse}
                 revealed={session.revealed.response}
                 exampleSentence={session.exampleSentence}

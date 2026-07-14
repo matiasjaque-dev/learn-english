@@ -53,3 +53,7 @@ export type ValidationResult = {
   isValid: boolean;
   message?: string;
 };
+
+export type EvalState = "idle" | "evaluating" | "error";
+
+export type FeedbackSource = "heuristic" | "ai" | null;

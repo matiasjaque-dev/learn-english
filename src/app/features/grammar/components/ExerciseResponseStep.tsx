@@ -1,26 +1,35 @@
 "use client";
 
+import { useForm } from "react-hook-form";
 import type { ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Box, Button, TextField, Typography } from "@mui/material";
-import { useForm } from "react-hook-form";
+import { Box, Button, CircularProgress, TextField, Typography } from "@mui/material";
+import { GrammarAiFeedback } from "@/app/features/grammar/components/GrammarAiFeedback";
 import { getSentenceTypeLabel } from "@/app/features/grammar/constants/sentenceTypes";
 import {
   sentenceSchema,
   type SentenceFormValues,
 } from "@/app/features/grammar/lib/schemas";
 import { getPromptSentenceForExercise } from "@/app/features/grammar/lib/validateExerciseResponse";
-import type { RoundExercise, TenseId } from "@/app/features/grammar/types/grammar";
+import type {
+  FeedbackSource,
+  RoundExercise,
+  TenseId,
+} from "@/app/features/grammar/types/grammar";
+import type { GrammarEvalResult } from "@/types/api/grammar";
 
 type ExerciseResponseStepProps = {
   exercise: RoundExercise;
   tense: TenseId;
   tenseLabel: string;
   feedback: string;
+  feedbackSource: FeedbackSource;
+  isEvaluating: boolean;
+  aiEvalResult: GrammarEvalResult | null;
   canReveal: boolean;
   revealed: boolean;
   exampleSentence: string;
-  onSubmit: (sentence: string) => void;
+  onSubmit: (sentence: string) => void | Promise<void>;
   onReveal: () => void;
   onContinue: () => void;
 };
@@ -105,6 +114,9 @@ export const ExerciseResponseStep = ({
   tense,
   tenseLabel,
   feedback,
+  feedbackSource,
+  isEvaluating,
+  aiEvalResult,
   canReveal,
   revealed,
   exampleSentence,
@@ -122,8 +134,11 @@ export const ExerciseResponseStep = ({
   });
 
   const handleFormSubmit = (data: SentenceFormValues) => {
-    onSubmit(data.sentence);
+    void onSubmit(data.sentence);
   };
+
+  const showAiFeedback =
+    feedbackSource === "ai" && aiEvalResult !== null && !revealed;
 
   return (
     <Box component="form" onSubmit={handleSubmit(handleFormSubmit)}>
@@ -135,28 +150,53 @@ export const ExerciseResponseStep = ({
         multiline
         minRows={3}
         {...register("sentence")}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !revealed &&
+            !isEvaluating
+          ) {
+            event.preventDefault();
+            void handleSubmit(handleFormSubmit)();
+          }
+        }}
         placeholder="Tu oración en inglés"
         error={Boolean(errors.sentence)}
-        helperText={errors.sentence?.message}
-        disabled={revealed}
+        helperText={
+          errors.sentence?.message ??
+          (!revealed ? "Enter para comprobar · Shift+Enter para nueva línea" : undefined)
+        }
+        disabled={revealed || isEvaluating}
         sx={{ mb: 2 }}
       />
       {!revealed && (
         <Button
           type="submit"
           variant="contained"
+          disabled={isEvaluating}
+          startIcon={
+            isEvaluating ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : undefined
+          }
           sx={{ width: { xs: "100%", md: "auto" } }}
         >
-          Comprobar
+          {isEvaluating ? "Evaluando..." : "Comprobar"}
         </Button>
       )}
-      {feedback && !revealed && (
+      {showAiFeedback && <GrammarAiFeedback result={aiEvalResult} />}
+      {feedback && !revealed && feedbackSource !== "ai" && (
+        <Typography sx={{ color: "error.main", mt: 2 }}>{feedback}</Typography>
+      )}
+      {feedback && !revealed && feedbackSource === "ai" && !showAiFeedback && (
         <Typography sx={{ color: "error.main", mt: 2 }}>{feedback}</Typography>
       )}
       {canReveal && (
         <Button
           sx={{ mt: 2, display: "block", width: { xs: "100%", md: "auto" } }}
           onClick={onReveal}
+          disabled={isEvaluating}
         >
           Ver ejemplo
         </Button>

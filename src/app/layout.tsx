@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { MuiProvider } from "@/app/components/providers/MuiProvider";
+import { QueryProvider } from "@/hooks/providers/QueryProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,8 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body>
-        <MuiProvider>{children}</MuiProvider>
+      <body suppressHydrationWarning>
+        <MuiProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </MuiProvider>
       </body>
     </html>
   );

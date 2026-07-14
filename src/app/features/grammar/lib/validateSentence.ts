@@ -18,7 +18,7 @@ const NEGATION_PATTERN =
   /\b(don't|doesn't|didn't|isn't|aren't|wasn't|weren't|can't|won't|haven't|hasn't|hadn't|not)\b/i;
 
 const PRESENT_CONTINUOUS_PATTERN =
-  /\b(am|is|are)\s+\w+ing\b/i;
+  /\b(am|is|are)\b(?:\s+(?:not\b|\w+))*\s+\w+ing\b/i;
 
 const PAST_SIMPLE_AUX_PATTERN = /\b(did|was|were)\b/i;
 
