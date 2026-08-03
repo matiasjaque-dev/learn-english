@@ -1,5 +1,6 @@
 export type ApiErrorCode =
   | "VALIDATION_ERROR"
+  | "RATE_LIMITED"
   | "AI_PROVIDER_ERROR"
   | "AI_RESPONSE_INVALID"
   | "INTERNAL_ERROR";
@@ -19,6 +20,17 @@ export class GrammarEvalClientError extends Error {
   ) {
     super(message);
     this.name = "GrammarEvalClientError";
+  }
+}
+
+export class StoryEvalClientError extends Error {
+  constructor(
+    message: string,
+    readonly code: ApiErrorCode,
+    readonly statusCode?: number,
+  ) {
+    super(message);
+    this.name = "StoryEvalClientError";
   }
 }
 

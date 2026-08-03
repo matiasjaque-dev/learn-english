@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { grammarEvalRequestSchema } from "@/app/features/grammar/lib/schemas/grammarEvalSchema";
+import { sanitizeUserText } from "@/lib/security/sanitizeUserText";
 import {
   evaluateGrammarSentence,
   GrammarEvaluationServiceError,
@@ -101,8 +102,16 @@ export const POST = async (request: Request) => {
     return validationErrorResponse(message);
   }
 
+  const sanitized = sanitizeUserText(parsed.data.sentence);
+  if (!sanitized.ok) {
+    return validationErrorResponse(sanitized.reason);
+  }
+
   try {
-    const result = await evaluateGrammarSentence(parsed.data);
+    const result = await evaluateGrammarSentence({
+      ...parsed.data,
+      sentence: sanitized.text,
+    });
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof GrammarEvaluationServiceError) {

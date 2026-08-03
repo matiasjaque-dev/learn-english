@@ -10,11 +10,16 @@ import {
   Typography,
   Box,
 } from "@mui/material";
-import { MenuBook } from "@mui/icons-material";
+import { MenuBook, RecordVoiceOver } from "@mui/icons-material";
 import { useRouter, usePathname } from "next/navigation";
 const DRAWER_WIDTH = 260;
 const NAV_ITEMS = [
   { text: "Grammar Capsules", icon: <MenuBook />, path: "/grammar" },
+  {
+    text: "Guided Stories",
+    icon: <RecordVoiceOver />,
+    path: "/guided-stories",
+  },
 ];
 export default function Sidebar() {
   const router = useRouter();

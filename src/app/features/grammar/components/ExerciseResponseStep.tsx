@@ -142,7 +142,7 @@ export const ExerciseResponseStep = ({
 
   return (
     <Box component="form" onSubmit={handleSubmit(handleFormSubmit)}>
-      <Typography sx={{ mb: 2 }}>
+      <Typography component="div" sx={{ mb: 2 }}>
         {buildPrompt(exercise, tense, tenseLabel)}
       </Typography>
       <TextField
